@@ -1,0 +1,51 @@
+name: Track Sudan bills
+
+on:
+  # Every morning at 12:00 UTC (about 6-7 am in Illinois). GitHub may start it a few minutes late.
+  schedule:
+    - cron: "0 12 * * *"
+
+  # The "Run workflow" button on the Actions tab.
+  workflow_dispatch:
+    inputs:
+      keywords:
+        description: "Keywords to look for in bill titles (comma-separated)"
+        required: false
+        default: "sudan,darfur,rapid support forces"
+      start_date:
+        description: "Only bills updated/acted on since this date (YYYY-MM-DD)"
+        required: false
+        default: "2026-01-01"
+      dry_run:
+        description: "Dry run: list matching bills only, do NOT write to Notion"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install requests
+        run: pip install -r requirements.txt
+
+      - name: Find Sudan bills and update Notion
+        env:
+          CONGRESS_API_KEY: ${{ secrets.CONGRESS_API_KEY }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          # Empty on scheduled runs, so the script uses its built-in defaults.
+          KEYWORDS: ${{ inputs.keywords }}
+          START_DATE: ${{ inputs.start_date }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: python track_sudan_bills.py
